@@ -1,0 +1,40 @@
+/* Design tokens, from the Glitch Blog reference. White paper only: there is no dark theme on purpose. */
+@font-face { font-family: "InterVariable"; src: url("../fonts/InterVariable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root {
+  color-scheme: light;
+  --color-page-white: #ffffff;
+  --color-ink-black: #000000;
+  --color-hairline-gray: #e4e4e4;
+  --color-input-border: #b4b4b4;
+  --color-glitch-magenta: #ff00bc;   /* ink only: rules, marks, links of 20px bold or larger */
+  --color-magenta-deep: #b80087;     /* small text on white in the writing tool */
+
+  --font-sans: "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --weight-regular: 400; --weight-semibold: 600; --weight-bold: 700;
+
+  --text-caption: 14px;
+  --text-body: 16px;
+  --text-body-lg: 18px;
+  --text-subheading: 20px;
+  --text-heading: 28px;
+  --text-display: 40px;
+  --leading-tight: 1.2; --leading-meta: 1.38; --leading-body: 1.5; --leading-read: 1.62;
+  --tracking-display: -0.022em;
+
+  --s-4: 4px; --s-8: 8px; --s-16: 16px; --s-20: 20px; --s-28: 28px; --s-48: 48px;
+  --section-gap: 112px;
+  --element-gap: 20px;
+  --page-max: 1200px; --gutter: 28px; --column: 680px;
+
+  /* Code blocks */
+  --code-bg: #141a3c; --code-text: #f1f2fa; --code-frame: #141a3c; --code-head: #ffe800; --code-head-text: #141a3c; --code-num: #8a92bd; --code-on: #262f63;
+  --code-k: #ff8fd0; --code-s: #ffe666; --code-f: #7fd0ff; --code-t: #8fe3dc; --code-n: #ffab7a; --code-c: #a5acd0;
+
+  --rule: 2px solid var(--color-glitch-magenta);
+
+  --dur-fast: 120ms; --dur-base: 260ms; --dur-print: 420ms;
+  --ease: cubic-bezier(.2,.7,.2,1);
+  --z-menu: 20; --z-progress: 30; --z-skip: 40;
+  /* Breakpoints used in responsive.css: 1000, 760, 400 */
+}

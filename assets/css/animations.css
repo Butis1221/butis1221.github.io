@@ -1,0 +1,18 @@
+/* Pictures print one ink at a time when they first appear. */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  .js .art.wait .pl { opacity: 0; } .js .art.wait .pl0 { --x: -14px; } .js .art.wait .pl1 { --x: 14px; } .js .art.wait .pl2 { --y: 14px; }
+  .js .art.done .pl { transition: transform var(--dur-print) var(--ease), opacity 200ms linear; } .js .art.printing .pl1 { transition-delay: 160ms; } .js .art.printing .pl2 { transition-delay: 320ms; }
+  .m-bug { animation: walk 14s linear infinite alternate; } .m-fly { animation: fly 3.2s ease-in-out infinite alternate; } .m-q { animation: belt 2.4s steps(2) infinite; } .m-wave { animation: ping 2.4s steps(1) infinite; } .m-coin { animation: hop 4s var(--ease) infinite; }
+  .m-bulb { animation: glow 5s steps(1) infinite; }
+  .menu:not([hidden]) nav a { animation: in 260ms var(--ease) backwards; } .menu nav a:nth-child(2) { animation-delay: 30ms; } .menu nav a:nth-child(3) { animation-delay: 60ms; } .menu nav a:nth-child(4) { animation-delay: 90ms; } .menu nav a:nth-child(5) { animation-delay: 120ms; } .menu nav a:nth-child(6) { animation-delay: 150ms; }
+}
+.still * { animation-play-state: paused !important; }
+@keyframes walk { to { transform: translateX(110px); } }
+@keyframes fly { from { transform: translate(-6px, 8px); } to { transform: translate(10px, -10px); } }
+@keyframes belt { 50% { transform: translateY(-5px); } }
+@keyframes ping { 0%, 60% { opacity: 1; } 61%, 100% { opacity: 0; } }
+@keyframes hop { 0%, 80%, 100% { transform: none; } 90% { transform: translateY(-26px); } }
+@keyframes glow { 0%, 100% { transform: none; } 92% { transform: translateY(-4px); } 96% { transform: none; } }
+@keyframes in { from { opacity: 0; transform: translateX(-12px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; transition-delay: 0s !important; animation: none !important; } }
