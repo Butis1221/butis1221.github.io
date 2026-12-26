@@ -104,6 +104,17 @@ export function articlePage(p, posts) {
   return h.replace('\u0000', () => articleMain(p, posts) + '\n');
 }
 
+/* ---------- is the site up to date with this article? ---------- */
+const between = (h, a, b) => { const i = h.indexOf(a), j = h.indexOf(b, i); return i < 0 ? '' : h.slice(i, j < 0 ? undefined : j).replace(/\bp[0-9a-z]+_(?=a)/g, 'p_'); };   // drawings are numbered per page, which is not a difference
+/** 'off': not on the site. 'on': the site shows exactly this. 'old': the site shows something else, or still shows an article that should be gone. */
+export function standing(p) {
+  const f = path.join(SITE, ARTICLES, p.slug + '.html'), text = fs.existsSync(f) ? read(f) : '', page = text.includes('<!-- Made from writing/posts/') ? text : '';
+  const card_ = `<details class="card post" id="${p.slug}"`, blog_ = page && p.status === 'published' ? '' : read(path.join(SITE, 'blog.html')), listed = blog_.includes(card_);
+  if (p.status === 'published') return !page ? 'off' : between(page, '<article ', '<nav class="pn"') === between(articleMain(p, [p]), '<article ', '<nav class="pn"') ? 'on' : 'old';
+  if (p.status === 'outline') return page ? 'old' : !listed ? 'off' : between(blog_, card_, '</details>') === between(card(p), card_, '</details>') ? 'on' : 'old';
+  return page || listed ? 'old' : 'off';
+}
+
 /* ---------- build ---------- */
 const MOVED = `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>Article not available</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=../blog.html"></head><body><p>This article is not available. <a href="../blog.html">See all stories</a></p></body></html>\n`;
 const region = (html, name, inner) => { const re = new RegExp(`(<!-- posts:${name} -->)[\\s\\S]*?(<!-- /posts:${name} -->)`); if (!re.test(html)) throw new Error(`Không tìm thấy đánh dấu posts:${name}`); return html.replace(re, (_, a, b) => `${a}\n${inner}\n${b}`); };

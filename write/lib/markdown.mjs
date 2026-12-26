@@ -102,7 +102,7 @@ export function parse(body, { root = '', picture = () => null, lines = false } =
       if (i >= L.length) issue('error', at, 'Khối code chưa được đóng bằng ```.'); i++;
       if (m[1].toLowerCase() === 'diagram') {
         const caption = m[2].trim(), vi = VI.test(body), html = drawDiagram(readDiagram(src.join('\n'), at, issue), { vi, issue });
-        if (!caption) issue('tip', at, 'Thêm một câu chú thích sau chữ diagram để người đọc biết sơ đồ nói gì.');
+        if (!caption || caption === 'Câu chú thích') issue('tip', at, 'Thêm một câu chú thích sau chữ diagram để người đọc biết sơ đồ nói gì.');
         blocks.push({ type: 'diagram', line: at, end: i, html, caption }); continue;
       }
       const id = lang(m[1].toLowerCase());
@@ -136,6 +136,7 @@ export function parse(body, { root = '', picture = () => null, lines = false } =
     }
     if ((m = s.match(/^!\[(.*?)\]\((\S+?)(?:\s+"(.*)")?\)\s*$/))) {
       i++; if (!m[1].trim() || m[1] === 'Mô tả ảnh') issue('error', at, 'Ảnh cần mô tả trong [ ] cho người dùng trình đọc màn hình.');
+      if (m[3] === 'Chú thích') issue('tip', at, 'Chú thích ảnh vẫn là chữ mẫu. Viết lại, hoặc xoá phần trong ngoặc kép.');
       const pic = picture(m[2], m[1]); if (!pic) issue('error', at, `Không tìm thấy ảnh “${m[2]}”.`);
       blocks.push({ type: 'image', line: at, end: i, html: pic, caption: m[3] || '' }); continue;
     }
