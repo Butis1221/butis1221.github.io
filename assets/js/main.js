@@ -66,8 +66,8 @@
   /* Article */
   var bar = $('[data-progress]');
   if (bar) {
-    var body = $('.body'), heads = $$('.body section > h2'), links = $$('.toc a'), t = false; if (innerWidth <= 1000) $('.toc details').open = false;
-    var read = function () { t = false; var r = body.getBoundingClientRect(); bar.style.setProperty('--p', Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)))); var c = 0; heads.forEach(function (h, i) { if (h.getBoundingClientRect().top < innerHeight * .3) c = i; }); links.forEach(function (l, i) { i === c ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current'); }); };
+    var body = $('.body'), links = $$('.toc a'), heads = links.map(function (l) { return document.getElementById(l.getAttribute('href').slice(1)); }), t = false; if (innerWidth <= 1000) $('.toc details').open = false;
+    var read = function () { t = false; var r = body.getBoundingClientRect(); bar.style.setProperty('--p', Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)))); var c = 0; heads.forEach(function (h, i) { if (h.getBoundingClientRect().top < Math.min(innerHeight * .3, 120)) c = i; }); links.forEach(function (l, i) { i === c ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current'); }); };
     addEventListener('scroll', function () { if (!t) { t = true; requestAnimationFrame(read); } }, { passive: true }); addEventListener('resize', read); read();
   }
 
