@@ -10,7 +10,7 @@
   .story { grid-template-columns: 1fr; gap: 48px; margin-top: 80px; } .story .col:only-child { grid-column: 1; } .story .facts { grid-template-columns: 1fr 1fr; gap: 20px; }
   .flow > div { grid-template-columns: 1fr; } .flow section:first-child li:last-child::after { left: 50%; top: calc(100% + 2px); width: 0; height: 40px; border-top: 0; border-left: 2px dashed var(--color-glitch-magenta); }
   .blog-tools { grid-template-columns: 1fr; margin-top: 64px; }
-  .read { grid-template-columns: minmax(0,1fr); gap: 40px; margin-top: 40px; } .toc { position: static; } .toc summary { display: flex; justify-content: space-between; border-block: 2px solid #000; padding-block: 10px; margin: 0; font-size: 16px; } .toc summary::after { content: "Show"; font-weight: 400; } .toc details[open] summary::after { content: "Hide"; } .toc ol { padding-top: 8px; } .toc a { padding-block: 8px; font-size: 16px; }
+  .read { grid-template-columns: minmax(0,1fr); gap: 40px; margin-top: 40px; } .toc { position: static; } .toc details { max-height: none; } .toc ol ol a { font-size: 15px; padding-block: 6px; } .toc summary { display: flex; justify-content: space-between; border-block: 2px solid #000; padding-block: 10px; margin: 0; font-size: 16px; } .toc summary::after { content: "Show"; font-weight: 400; } .toc details[open] summary::after { content: "Hide"; } .toc ol { padding-top: 8px; } .toc a { padding-block: 8px; font-size: 16px; }
   .ct { grid-template-columns: 1fr; gap: 64px; }
 }
 /* A row of exactly three stays a row of three on tablets. */
