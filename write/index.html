@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.github.com; frame-src 'self'; base-uri 'self'; form-action 'none'"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
 <title>Viết bài</title><link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/css/tokens.css"><link rel="stylesheet" href="/write/app.css">
-<script type="module" src="/write/online.mjs"></script>
+<script defer src="/write/paste.js"></script><script type="module" src="/write/online.mjs"></script>
 </head>
 <body data-view="edit" class="opening locked">
 <section id="gate" aria-labelledby="gate-h">
@@ -40,10 +40,10 @@
   <div class="status"><select data-f="status" id="status" tabindex="-1" aria-hidden="true"><option value="draft">Nháp</option><option value="outline">Dàn ý</option><option value="published">Đăng</option></select>
     <button type="button" id="status-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="status-list"><i class="ink-mark"></i><span class="vh">Trạng thái: </span><b id="status-now">Nháp</b><svg class="chev" viewBox="0 0 12 8" width="12" aria-hidden="true"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
     <ul id="status-list" role="listbox" aria-label="Trạng thái bài" tabindex="-1" hidden><li role="option" id="st-draft" data-v="draft"><i class="ink-mark"></i><b>Nháp</b><span>Chỉ bạn thấy, không hiện trên web.</span></li><li role="option" id="st-outline" data-v="outline"><i class="ink-mark"></i><b>Dàn ý</b><span>Blog chỉ hiện tên các mục.</span></li><li role="option" id="st-published" data-v="published"><i class="ink-mark"></i><b>Đăng</b><span>Mọi người đọc được cả bài.</span></li></ul></div>
-  <span id="save-state" role="status"></span>
+  <span id="save-state" role="status"></span><span id="live"></span>
   <div class="tabs" role="group" aria-label="Phần đang xem"><button type="button" data-view="edit" aria-pressed="true">Viết</button><button type="button" data-view="see" aria-pressed="false">Xem trước</button><button type="button" data-view="map" aria-pressed="false">Bản đồ</button></div>
-  <div class="tabs device" role="group" aria-label="Cỡ màn hình xem trước"><button type="button" data-device="desk" aria-pressed="true">Máy tính</button><button type="button" data-device="phone" aria-pressed="false">Điện thoại</button></div>
-  <button type="button" class="btn" id="build">Cập nhật trang web</button>
+  <div class="tabs device" role="group" aria-label="Cỡ màn hình xem trước"><button type="button" data-device="desk" aria-pressed="true">Máy tính</button><button type="button" data-device="phone" aria-pressed="false">Điện thoại</button><button type="button" data-device="none" aria-pressed="false" title="Ẩn trang xem trước để viết rộng hơn">Ẩn</button></div>
+  <button type="button" class="btn" id="build">Đăng bài</button>
   <button type="button" class="btn plain" id="lock">Khoá</button>
 </header>
 <main hidden>
@@ -55,17 +55,19 @@
         <label class="vh" for="summary">Tóm tắt</label><textarea id="summary" data-f="summary" rows="2" placeholder="Tóm tắt: một câu cho biết người đọc nhận được gì"></textarea>
       </div>
       <details class="more-info" id="more-info"><summary><svg class="chev" viewBox="0 0 12 8" width="12" aria-hidden="true"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span id="info-sum">Thông tin bài</span></summary><div class="row">
-        <label>Ngày<input type="date" data-f="date" id="date"></label>
+        <div class="day"><label>Ngày<input type="date" data-f="date" id="date"></label><button type="button" id="today">Hôm nay</button></div>
         <label>Chuyên mục<select data-f="category" id="category"></select></label>
         <label class="grow">Thẻ, cách nhau bằng dấu phẩy<input data-f="tags" id="tags" autocomplete="off"></label>
+        <div class="used" id="used" hidden><span id="used-l">Thẻ đã dùng</span><div id="used-tags" role="group" aria-labelledby="used-l"></div></div>
         <label class="tick" id="sample-row" hidden><input type="checkbox" id="sample" checked> Bài mẫu (hiện nhãn “Sample”)</label>
       </div></details>
     </div>
     <div class="bar" role="toolbar" aria-label="Chèn">
-      <button type="button" data-in="h2">Mục</button><button type="button" data-in="h3">Mục nhỏ</button><button type="button" data-in="bold"><b>Đậm</b></button><button type="button" data-in="code"><code>code</code></button><button type="button" data-in="link">Liên kết</button><button type="button" data-in="list">Danh sách</button><button type="button" data-in="block">Khối code</button><button type="button" data-in="diagram">Sơ đồ</button><button type="button" data-in="table">Bảng</button><button type="button" data-in="note">Ghi chú</button><button type="button" data-in="quote">Trích dẫn</button><button type="button" data-in="image">Ảnh</button>
+      <button type="button" data-in="h2" title="Mục lớn, hiện trong mục lục">Mục</button><button type="button" data-in="bold" title="⌘B"><b>Đậm</b></button><button type="button" data-in="code" title="⌘E"><code>code</code></button><button type="button" data-in="link" title="⌘K">Liên kết</button><button type="button" data-in="list">Danh sách</button><button type="button" data-in="image">Ảnh</button><button type="button" id="more-in" aria-haspopup="listbox" aria-expanded="false" title="Gõ / ở dòng trống cũng mở được danh sách này">Khối khác<svg class="chev" viewBox="0 0 12 8" width="12" aria-hidden="true"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
     </div>
     <label class="vh" for="body">Nội dung bài viết</label>
-    <textarea id="body" spellcheck="false"></textarea>
+    <textarea id="body" spellcheck="false" placeholder="Viết ở đây. Gõ / để chèn mục, code, sơ đồ, ảnh…"></textarea>
+    <p id="paste-say" role="status"></p>
     <details class="checks" id="checks" open><summary><svg class="chev" viewBox="0 0 12 8" width="12" aria-hidden="true"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span id="check-sum">Đang kiểm tra…</span></summary><ul id="check-list"></ul></details>
   </section>
   <section class="see" aria-label="Xem trước"><div class="stage"><iframe id="page" title="Bài viết như trên trang web" sandbox="allow-same-origin"></iframe></div></section>
@@ -75,9 +77,13 @@
     <ul class="legend" aria-label="Chú giải"><li><i class="k-p"></i>Chữ</li><li><i class="k-code"></i>Code</li><li><i class="k-dia"></i>Hình</li><li><i class="k-table"></i>Bảng</li><li><i class="k-note"></i>Ghi chú</li><li><i class="k-err"></i>Cần sửa</li><li><i class="k-tip"></i>Gợi ý</li></ul>
   </aside>
 </main>
-<dialog id="list" aria-label="Các bài viết"><form id="new"><label for="new-title">Bài mới</label><div class="line"><input id="new-title" autocomplete="off" placeholder="Tiêu đề"><button class="btn" type="submit">Tạo bài</button></div><p class="err" id="new-err" role="alert"></p></form><ul id="posts"></ul><button type="button" class="close" data-close>Đóng</button></dialog>
+<dialog id="list" aria-label="Các bài viết"><form id="new"><label for="new-title">Bài mới</label><div class="line"><input id="new-title" autocomplete="off" placeholder="Tiêu đề"><button class="btn" type="submit">Tạo bài</button></div>
+  <fieldset class="kinds"><legend>Khung có sẵn</legend><label><input type="radio" name="kind" value="tech" checked><span>Bài kỹ thuật, 5 mục</span></label><label><input type="radio" name="kind" value="note"><span>Ghi chú ngắn, 3 mục</span></label><label><input type="radio" name="kind" value="blank"><span>Trang trống</span></label></fieldset><p class="err" id="new-err" role="alert"></p></form>
+<div class="find"><label class="vh" for="find">Tìm bài</label><input id="find" type="search" autocomplete="off" placeholder="Tìm bài"><div class="tabs" role="group" aria-label="Lọc theo trạng thái" id="by"></div></div><ul id="posts"></ul><p id="none" hidden>Không có bài nào khớp.</p><button type="button" class="close" data-close>Đóng</button></dialog>
 <dialog id="pics" aria-label="Chọn tranh"><div class="line"><h2>Chọn tranh</h2><label class="btn file">Tải ảnh lên<input type="file" id="file" accept=".png,.jpg,.jpeg,.webp,.gif,.svg"></label></div><p class="err" id="pic-err" role="alert"></p><div class="grid" id="grid"></div><button type="button" class="close" data-close>Đóng</button></dialog>
 <dialog id="result" aria-label="Kết quả cập nhật"><div id="result-in"></div><button type="button" class="close" data-close>Đóng</button></dialog>
+<dialog id="new-cat" aria-labelledby="cat-h"><h2 id="cat-h">Chuyên mục mới</h2><form><label class="vh" for="cat-name">Tên chuyên mục</label><div class="line"><input id="cat-name" autocomplete="off" maxlength="60" placeholder="Ví dụ: Career"><button class="btn" type="submit">Thêm</button></div><p class="err" id="cat-err" role="alert"></p></form><p>Chuyên mục chỉ hiện trên Blog khi có bài đã đăng.</p><button type="button" class="close" data-close>Đóng</button></dialog>
 <dialog id="clash" aria-label="File đã thay đổi"><h2>Bài này vừa được sửa ở nơi khác</h2><p>Có thể bạn đang mở nó trên một máy khác. Bạn muốn giữ bản nào?</p><div class="line"><button type="button" class="btn" id="take">Lấy bản đã lưu</button><button type="button" class="btn plain" id="keep">Giữ bản đang viết ở đây</button></div></dialog>
+<ul id="insert" role="listbox" aria-label="Chèn khối" hidden></ul>
 </body>
 </html>

@@ -5,7 +5,7 @@ import * as desk from './lib/desk.mjs';
 
 const OWNER = 'Butis1221', SITE = 'butis1221.github.io', DESK = 'portfolio-writing', BRANCH = 'main';
 const $ = s => document.querySelector(s), KEY = 'writing.key', KEPT = 'writing.kept.', { fail } = desk;
-let token = '', me = null, line = Promise.resolve(); const blobs = new Map(), urls = new Map(), shas = new Map(), past = new Set(), mine = new Set();
+let shipped = 0, token = '', me = null, line = Promise.resolve(); const blobs = new Map(), urls = new Map(), shas = new Map(), past = new Set(), mine = new Set();
 
 /* ---------- GitHub ---------- */
 const why = (code, repo, text) => code === 401 ? 'Khoá không đúng hoặc đã hết hạn.' : code === 403 || code === 429 ? (/rate limit/i.test(text) ? 'GitHub đang giới hạn số lần gọi. Đợi vài phút rồi thử lại.' : `Khoá chưa có quyền ghi vào ${repo}. Quyền Contents cần là Read and write.`) : code === 404 ? `Khoá này chưa mở được ${repo}.` : `GitHub báo lỗi ${code}.`;
@@ -69,7 +69,12 @@ async function publish(again) {
   const c = await gh('POST', SITE, 'git/commits', { message: 'Update articles', tree: next.sha, parents: [on], author: by(), committer: by() });
   try { await gh('PATCH', SITE, `git/refs/heads/${BRANCH}`, { sha: c.sha, force: false }); }
   catch (e) { if ((e.code === 422 || e.code === 409) && !again) return publish(true); throw e; }
-  if (pics.length && !r.changed.length) r.changed.push(...pics.map(([f]) => f)); return r;
+  shipped = Date.now(); if (pics.length && !r.changed.length) r.changed.push(...pics.map(([f]) => f)); return r;
+}
+
+/** GitHub needs about a minute to put new pages online. True as soon as readers get this version of the page. */
+async function arrived(f, every = 5000) {
+  const want = files.get('/' + f); for (let n = 0; n < 48; n++) { try { const r = await fetch(`/${f}?t=${Date.now()}`, { cache: 'no-store' }); if (r.ok && await r.text() === want) return true; } catch { /* offline for a moment */ } await wait(every); } return false;
 }
 
 /* ---------- what the writing screen asks for ---------- */
@@ -78,7 +83,7 @@ const link = (id, data, type) => { if (!urls.has(id)) urls.set(id, URL.createObj
 const KIND = { svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
 const picUrl = n => { if (!n) return ''; if (!/\./.test(n)) { try { return link('d:' + n, desk.drawing(n), KIND.svg); } catch { return ''; } } const f = '/assets/images/posts/' + n, v = files.get(f); return v ? link(shas.get(f) || f, v, KIND[n.split('.').pop().toLowerCase()]) : ''; };
 const api = {
-  'GET posts': async () => { if (api.ready) await syncDesk(); api.ready = true; return desk.lists(); },
+  'GET posts': async () => { if (api.ready) await Promise.all([syncDesk(), Date.now() - shipped > 90000 && syncSite(true)]); api.ready = true;   /* GitHub's list can lag right after an update made here */ return desk.lists(); },
   'GET post': async q => {
     const slug = q.get('slug'), f = desk.file(slug); if (api.opened && !kept(slug)) await syncDesk().catch(e => { if (e.code) throw e; }); api.opened = true;
     const p = { ...desk.read(slug), stamp: shas.get(f) }, k = kept(slug); if (!k) return p;
@@ -91,7 +96,13 @@ const api = {
     const stamp = files.get(f) === text && shas.get(f) === d.stamp ? d.stamp : await put(f, text, d.force ? await shaNow(f) : d.stamp, `Save ${d.slug}`);
     const k = kept(d.slug); if (k && desk.compose(k) === text) localStorage.removeItem(KEPT + d.slug); return { stamp };
   },
-  'POST new': async (_, d) => { await syncDesk(); const n = desk.fresh(d.title); mine.add(n.file); try { await put(n.file, n.text, undefined, `New ${n.slug}`); } catch (e) { mine.delete(n.file); throw e; } return { slug: n.slug }; },
+  'POST new': async (_, d) => { await syncDesk(); const n = desk.fresh(d.title, d.kind); mine.add(n.file); try { await put(n.file, n.text, undefined, `New ${n.slug}`); } catch (e) { mine.delete(n.file); throw e; } return { slug: n.slug }; },
+  'POST category': async (_, d) => { await syncDesk(); const c = desk.category(d.name); await put(c.file, c.text, shas.get(c.file), `Add category ${c.name}`); return { name: c.name }; },
+  /* The file leaves the list, and stays in the history of the private repository. */
+  'POST remove': async (_, d) => {
+    const f = desk.removable(d.slug); await inLine(async () => gh('DELETE', DESK, `contents/${remote(f)}`, { message: `Remove ${d.slug}`, sha: await shaNow(f), branch: BRANCH, author: by(), committer: by() }));
+    past.add(f + shas.get(f)); shas.delete(f); files.delete(f); mine.delete(f); keep(d.slug, null); return {};
+  },
   'POST build': () => inLine(() => publish()),
   'POST image': async (q, file) => { desk.imageName(q.get('name')); if (file.size > 10 * 1024 * 1024) throw fail(413, 'File quá lớn, tối đa 10 MB.'); const name = desk.imageName(q.get('name')), f = desk.IMAGES + '/' + name; mine.add(f); await put(f, new Uint8Array(await file.arrayBuffer()), undefined, `Add ${name}`); return { name }; },
 };
@@ -105,11 +116,11 @@ async function unlock(key, stay) {
   try {
     me = await gh('GET', '', '/user'); if (me.login.toLowerCase() !== OWNER.toLowerCase()) throw fail(403, `Khoá này thuộc tài khoản ${me.login}. Trang chỉ mở bằng khoá của ${OWNER}.`);
     const covers = await (await fetch('covers.json')).json(); for (const [f, svg] of Object.entries(covers)) files.set('/writing/covers/' + f, svg);
-    say('Đang tải bài viết…'); await syncDesk(); await syncSite();
+    say('Đang tải bài viết…'); await syncDesk(); await syncSite(true);
     if (stay !== undefined) { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); (stay ? localStorage : sessionStorage).setItem(KEY, key); }
   } catch (e) { token = ''; if (e.code === 401) box().removeItem(KEY); $('#gate-err').textContent = e.message; say(''); b.disabled = false; document.body.classList.remove('opening'); $('#key').focus(); return; }
-  window.WRITING = { call, picUrl, keep, pause: 3000, poll: 30000, lock }; $('#gate').remove(); document.querySelectorAll('.top, main').forEach(n => { n.hidden = false; });
-  document.body.classList.remove('opening', 'locked'); const s = document.createElement('script'); s.src = 'app.js'; document.body.append(s);
+  window.WRITING = { call, picUrl, keep, arrived, pause: 3000, poll: 30000, lock }; $('#gate').remove(); document.querySelectorAll('.top, main').forEach(n => { n.hidden = false; });
+  document.body.classList.remove('opening', 'locked'); for (const f of ['paste.js', 'app.js']) { const s = document.createElement('script'); s.async = false; s.src = f; document.body.append(s); }
 }
 function lock() { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); location.reload(); }
 $('#gate form').addEventListener('submit', e => { e.preventDefault(); const k = $('#key').value.trim(); if (!k) { $('#gate-err').textContent = 'Hãy dán khoá vào ô này.'; $('#key').focus(); return; } unlock(k, $('#stay').checked); });
