@@ -20,7 +20,8 @@ export function check({ meta, doc, categories, pictureExists, linkExists, status
 
   for (const s of doc.sections) {
     const inside = s.blocks.filter(b => b.type !== 'h2');
-    if (!inside.length) { add('error', `Mục “${s.title}” chưa có nội dung.`, { line: s.line }); continue; }
+    if (inside.every(b => b.type === 'h3')) { add('error', `Mục “${s.title}” chưa có nội dung.`, { line: s.line }); continue; }
+    inside.forEach((b, i) => { if (b.type === 'h3' && (!inside[i + 1] || inside[i + 1].type === 'h3')) add('error', `Mục nhỏ “${plain(b.text)}” chưa có nội dung.`, { line: b.line }); });
     if (s.title.length > 60) add('tip', `Tên mục “${s.title.slice(0, 30)}…” dài, mục lục sẽ xuống dòng.`, { line: s.line });
     if (s.words > 350 && !inside.some(b => b.type === 'h3')) add('tip', `Mục “${s.title}” dài ${s.words} từ. Tách bằng mục nhỏ ###.`, { line: s.line });
     if (inside[0].type === 'code' || inside[0].type === 'table') add('tip', `Mục “${s.title}” mở đầu bằng ${inside[0].type === 'code' ? 'code' : 'bảng'}. Thêm một câu dẫn trước.`, { line: inside[0].line });

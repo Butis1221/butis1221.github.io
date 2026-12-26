@@ -1,6 +1,6 @@
 // Reads writing/posts, draws every page part that lists or shows an article, and writes them into the site.
 import fs from './node/fs.mjs'; import path from './node/path.mjs'; import { fileURLToPath } from './node/url.mjs';
-import { split, parse, tagsOf, esc, VI } from './markdown.mjs'; import { check } from './check.mjs';
+import { split, parse, tagsOf, esc, plain, VI } from './markdown.mjs'; import { check } from './check.mjs';
 
 export const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const POSTS = path.join(SITE, 'writing/posts'), COVERS = path.join(SITE, 'writing/covers'), IMAGES = path.join(SITE, 'assets/images/posts');
@@ -52,6 +52,8 @@ const SAMPLE = '<span class="sample">Sample</span>';
 const when = d => { const t = new Date(d + 'T00:00Z'); return isNaN(t) ? '' : `<time datetime="${d}">${t.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</time>`; };
 const mark = p => p.sample ? ` ${SAMPLE}` : '';
 const more = (h, t) => `<p class="more"><a href="${h}">${t}<svg viewBox="0 0 10 16" aria-hidden="true"><path d="m2 2 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></a></p>`;
+/** Sections, with the smaller headings inside them one step in. */
+const toc = sections => sections.filter(s => !s.loose).map(s => { const sub = s.blocks.filter(b => b.type === 'h3'); return `<li><a href="#${s.id}">${esc(s.title)}</a>${sub.length ? `<ol>${sub.map(b => `<li><a href="#${b.id}">${esc(plain(b.text))}</a></li>`).join('')}</ol>` : ''}</li>`; }).join('');
 const small = (p, root = '') => `<a class="card" href="${root}${p.url}">${picture(p.meta.cover, { root })}<p class="date">${when(p.meta.date)}${mark(p)}</p><h3>${esc(p.meta.title)}</h3></a>`;
 const hay = p => esc([p.meta.title, p.meta.summary, p.meta.category, ...p.tags].join(' ').toLowerCase());
 function card(p) {
@@ -85,7 +87,7 @@ export function articleMain(p, posts) {
 <div class="progress" data-progress aria-hidden="true"></div>
 <article class="wrap"${p.vi ? ' lang="vi"' : ''}>
   <header class="lead-post">${picture(p.meta.cover, { wide: true, ratio: '16/7', own: true, root: r }) || '<div class="art" style="--ar:16/7"></div>'}<p class="date">${when(p.meta.date || '')}${mark(p)}</p><h1>${esc(p.meta.title || '')}</h1><p class="stand">${esc(p.meta.summary || '')}</p><p class="date">By ${AUTHOR}, ${p.doc.minutes} min read, <a class="ink" href="${r}blog.html">${esc(p.meta.category || '')}</a></p></header>
-  <div class="read"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol>${p.doc.sections.filter(s => !s.loose).map(s => `<li><a href="#${s.id}">${esc(s.title)}</a></li>`).join('')}</ol></details></nav>
+  <div class="read"><nav class="toc" aria-label="On this page"><details open><summary>On this page</summary><ol>${toc(p.doc.sections)}</ol></details></nav>
   <div class="body">${p.sample ? '<p class="todo">Written to test the reading design. It describes a general pattern, not ZZP’s code.</p>' : ''}${p.doc.html}
   <p class="tags">${p.tags.map(t => `<a class="ink" href="${r}blog.html?tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join(' ')}</p><p class="who"><b>${AUTHOR}</b> is a backend engineer in Vietnam who works on payments, subscriptions and CRM at ZZP. <a class="ink" href="${r}about.html">More about Vu</a></p></div></div>
   <nav class="pn" aria-label="More articles">${older ? step(older, 'Previous') : back('This is the first')}${newer ? step(newer, 'Next') : older ? back('This is the latest') : ''}</nav>

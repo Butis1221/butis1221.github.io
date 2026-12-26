@@ -9,7 +9,48 @@ export const file = slug => { if (!NAME.test(slug || '')) throw fail(400, 'Tên 
 export const drawings = () => fs.readdirSync(COVERS).filter(f => f.endsWith('.svg') && !f.includes('.wide.')).map(f => f.slice(0, -4)).sort();
 const uploads = () => fs.existsSync(IMAGES) ? fs.readdirSync(IMAGES).filter(f => /\.(png|jpe?g|webp|gif|svg)$/i.test(f)).sort() : [];
 const brief = p => ({ slug: p.slug, title: p.meta.title || p.slug, date: p.meta.date || '', status: p.status, category: p.meta.category || '', live: standing(p), errors: p.issues.filter(i => i.level === 'error').length });
-const SKELETONS = { blank: '', note: `## The idea
+const SKELETONS = { blank: '', research: `## Vấn đề và kết quả chính
+
+<!-- Ba câu đầu: bạn tìm ra điều gì, vì sao cần tìm, ai được lợi. Nói kết quả ngay, đừng để dành tới cuối. -->
+
+<!-- Sau đó là câu hỏi cụ thể mà bài này trả lời, và phần đóng góp của riêng bạn. -->
+
+## Những gì đã biết
+
+<!-- Người khác đã làm gì? Còn thiếu chỗ nào? Dẫn nguồn cho từng ý. -->
+
+## Cách làm
+
+<!-- Vì sao chọn cách này mà không chọn cách khác? -->
+
+### Môi trường thử
+
+<!-- Phiên bản, cấu hình, dữ liệu. Đủ để người khác làm lại. -->
+
+### Các bước
+
+<!-- Một sơ đồ hoặc danh sách đánh số. -->
+
+## Kết quả
+
+<!-- Kết quả quan trọng nhất đứng trước. Mỗi mục nhỏ ### là một kết quả, có bảng, hình hoặc số đo đi kèm. Bỏ phần kể lại quá trình vất vả. -->
+
+## Thảo luận
+
+<!-- Kết quả trả lời câu hỏi ban đầu ra sao? Giống hay khác những gì đã biết? Ai có thể phản bác, và vì sao? -->
+
+### Giới hạn
+
+<!-- Kết quả này không đúng trong trường hợp nào? Còn điều gì chưa kiểm chứng? -->
+
+## Kết luận
+
+<!-- Không chép lại tóm tắt. Điều này có ý nghĩa gì, và nên làm gì tiếp? -->
+
+## Tài liệu tham khảo
+
+<!-- Danh sách đánh số: tác giả, tên bài, năm, liên kết. -->
+`, note: `## The idea
 
 <!-- Một ý duy nhất, nói thẳng trong đoạn đầu. Dòng ghi chú này không hiện trên web. -->
 
@@ -51,7 +92,7 @@ export function render(d) {
   file(d.slug); const p = load(d.slug, join(d.meta, '').trimEnd() + '\n' + d.body, { lines: true });
   const posts = [...all().filter(x => x.status !== 'draft' && x.slug !== d.slug), p].sort((a, b) => (b.meta.date || '').localeCompare(a.meta.date || '') || a.slug.localeCompare(b.slug));
   const html = articlePage(p, posts).replace(/<script\b[\s\S]*?<\/script>\s*/g, '').replace('<head>', '<head><base href="/articles/">');
-  return { html, live: standing(load(d.slug, join(d.meta, d.body))), issues: p.issues, words: p.doc.words, minutes: p.doc.minutes, sections: p.doc.sections.map(s => ({ id: s.id, title: s.title, line: s.line, words: s.words, empty: s.blocks.every(b => b.type === 'h2') })) };
+  return { html, live: standing(load(d.slug, join(d.meta, d.body))), issues: p.issues, words: p.doc.words, minutes: p.doc.minutes, sections: p.doc.sections.map(s => ({ id: s.id, title: s.title, line: s.line, words: s.words, empty: s.blocks.every(b => b.type === 'h2' || b.type === 'h3') })) };
 }
 export function fresh(given, kind) {
   const title = String(given || '').replace(/\s+/g, ' ').trim(), slug = slugify(title); if (!slug) throw fail(400, 'Hãy nhập tiêu đề có chữ hoặc số.');
