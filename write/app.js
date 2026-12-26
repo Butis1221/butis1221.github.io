@@ -220,13 +220,35 @@
   $('#more-in').addEventListener('click', function () { if (!menu.hidden) return menuHide(); ta.focus({ preventScroll: true }); var r = this.getBoundingClientRect(); menuShow('', -1, { x: r.left, y: r.top, h: r.height }); });
   ta.addEventListener('blur', menuHide); ta.addEventListener('scroll', menuHide); ta.addEventListener('click', menuHide); addEventListener('resize', menuHide);
 
+  /* ---------- typing code ---------- */
+  var LANG = { ts: 'TypeScript', js: 'JavaScript', sql: 'SQL', go: 'Go', py: 'Python', sh: 'Shell', yaml: 'YAML', json: 'JSON' }, leaving = false;
+  function edit(r) {   // one step to undo
+    if (r.from !== r.to || r.text) { ta.setSelectionRange(r.from, r.to); if (r.text) document.execCommand('insertText', false, r.text); else document.execCommand('delete'); }
+    ta.setSelectionRange(r.caret, r.end === undefined ? r.caret : r.end); follow(); return true;
+  }
+  function codeBar() { var b = CODE.at(ta.value, ta.selectionStart); $('#text-bar').hidden = !!b; $('#code-bar').hidden = !b; if (b) { $('#code-lang').textContent = LANG[b.lang] || 'Code'; $('[data-code=note]').disabled = !CODE.noteMark(b.lang); ta.setAttribute('aria-description', 'Đang ở trong khối code. Tab để thụt vào. Nhấn Esc rồi Tab để ra khỏi ô.'); } else ta.removeAttribute('aria-description'); }
+  var codeDo = {
+    tidy: function () { var r = CODE.tidyAt(ta.value, ta.selectionStart); if (!r) return; if (r.error) return say('Chưa căn được. ' + r.error); if (!r.same) edit(r); say(r.kind === 'trim' ? 'Ngôn ngữ này chỉ xoá được khoảng trắng thừa. Căn tự động có cho Go, TypeScript, JavaScript và JSON.' : r.same ? 'Code đã thẳng hàng.' : 'Đã căn lại ' + r.lines + ' dòng. ⌘Z để hoàn tác.'); },
+    'in': function () { var r = ta.selectionStart === ta.selectionEnd ? null : CODE.shift(ta.value, ta.selectionStart, ta.selectionEnd); if (!r) { var a = ta.selectionStart, l = ta.value.lastIndexOf('\n', a - 1) + 1; r = CODE.shift(ta.value, l, l); if (r) r.caret = a + r.text.length; } if (r) edit(r); },
+    out: function () { var r = CODE.shift(ta.value, ta.selectionStart, ta.selectionEnd, true); if (r) edit(r); }, note: function () { var r = CODE.note(ta.value, ta.selectionStart, ta.selectionEnd); if (r) edit(r); }
+  };
+  $$('[data-code]').forEach(function (b) { b.addEventListener('mousedown', function (e) { e.preventDefault(); }); b.addEventListener('click', function () { ta.focus({ preventScroll: true }); codeDo[b.dataset.code](); }); });
+  document.addEventListener('selectionchange', function () { if (document.activeElement === ta) codeBar(); }); ta.addEventListener('input', codeBar);
+  /* Returns true when the key was handled. */
+  function codeKey(e, mod, typing) {
+    var v = ta.value, a = ta.selectionStart, z = ta.selectionEnd, r; if (typing || !CODE.at(v, a)) { leaving = false; return false; }
+    if (e.key === 'Escape') { leaving = true; return false; } if (e.key === 'Shift') return false; if (leaving && e.key === 'Tab') { leaving = false; return true; } leaving = false;
+    if (mod && e.key === '/') { codeDo.note(); return 'stop'; } if (e.shiftKey && e.altKey && e.code === 'KeyF') { codeDo.tidy(); return 'stop'; } if (mod) return KEYS[e.key.toLowerCase()] && !e.shiftKey && !e.altKey ? 'stop' : false;
+    if (e.key === 'Tab') r = CODE.shift(v, a, z, e.shiftKey); else if (e.key === 'Enter' && a === z) r = CODE.enter(v, a); else if (e.key === 'Backspace' && a === z && !e.altKey) r = CODE.back(v, a); else if (e.key.length === 1) r = CODE.key(v, a, z, e.key);
+    if (!r) return false; edit(r); return 'stop';
+  }
+
   ta.addEventListener('keydown', function (e) {
     var mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase(), typing = e.isComposing || e.keyCode === 229;
     if (!menu.hidden && !typing && !mod) { if (k === 'arrowdown') menuAt(at + 1); else if (k === 'arrowup') menuAt(at - 1); else if (k === 'enter' || k === 'tab') menuPick(at); else if (k === 'escape') menuHide(); else k = ''; if (k) { e.preventDefault(); return; } }
+    var done = codeKey(e, mod, typing); if (done === 'stop') e.preventDefault(); if (done) return;
     if (mod && !e.shiftKey && !e.altKey && ins[KEYS[k]]) { e.preventDefault(); ins[KEYS[k]](); }
     else if (e.key === 'Enter' && !mod && !e.shiftKey && !typing && ta.selectionStart === ta.selectionEnd) { var c = PASTE.enter(ta.value, ta.selectionStart); if (c) { e.preventDefault(); ta.setSelectionRange(c.from, ta.selectionStart); if (c.text) document.execCommand('insertText', false, c.text); else document.execCommand('delete'); if (c.caret !== null) ta.setSelectionRange(c.caret, c.caret); follow(); } }
-    /* Tab indents inside code only. Elsewhere it moves on, as it does on any form. */
-    else if (e.key === 'Tab' && !e.shiftKey && !mod && (ta.value.slice(0, ta.selectionStart).match(/^```/gm) || []).length % 2) { e.preventDefault(); insert('  '); }
   });
   addEventListener('keydown', function (e) { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(true).catch(function () {}); } else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !$('dialog[open]') && cur) { e.preventDefault(); if (!goal().see) send(); } });
   ta.addEventListener('input', changed); ta.addEventListener('input', function (e) { if (!e.isComposing) menuType(); }); ta.addEventListener('compositionend', menuType);
@@ -261,13 +283,14 @@
   var imgs = function (dt) { return Array.prototype.slice.call(dt.files || []).filter(function (f) { return /^image\//.test(f.type); }); };
   ta.addEventListener('paste', function (e) {
     var c = e.clipboardData, plain = c.getData('text/plain'), html = c.getData('text/html'), code = c.getData('vscode-editor-data'), s = ta.selectionStart, end = ta.selectionEnd, inCode = (ta.value.slice(0, s).match(/^```/gm) || []).length % 2;
-    var f = imgs(c); if (f.length && !plain.trim()) { e.preventDefault(); take(f); return; } if (inCode) return;
+    var f = imgs(c); if (f.length && !plain.trim()) { e.preventDefault(); take(f); return; } if (inCode) { var put = CODE.paste(ta.value, s, end, plain); if (put) { e.preventDefault(); edit(put); } return; }
     if (/^https?:\/\/\S+$/.test(plain.trim()) && s !== end && !/\n/.test(ta.value.slice(s, end))) { e.preventDefault(); insert('[' + ta.value.slice(s, end) + '](' + plain.trim().replace(/\(/g, '%28').replace(/\)/g, '%29') + ')'); return; }
     if (code) { var mode = 'text'; try { mode = JSON.parse(code).mode; } catch (x) { /* unknown language */ } if (mode === 'markdown' || !/\n/.test(plain.trim())) return; e.preventDefault(); block('```' + PASTE.lang(mode, info.langs) + '\n' + plain.replace(/\r/g, '').replace(/^\n+|\s+$/g, '') + '\n```'); return; }
     if (!html || /^(#{2,3} |```|> \[!)/m.test(plain)) return; var r = PASTE.toMarkdown(html, info.langs); if (!r.rich) return; e.preventDefault();
     if (r.blocks > 1 || /^(#|[-*>|`]|\d+\.)/.test(r.md)) block(r.md); else insert(r.md);
-    said = r.images ? 'Đã giữ định dạng. Còn ' + r.images + ' ảnh cần tải lên riêng.' : 'Đã giữ định dạng khi dán'; $('#paste-say').textContent = said; clearTimeout(sayT); sayT = setTimeout(function () { $('#paste-say').textContent = ''; }, 7000);
+    said = r.images ? 'Đã giữ định dạng. Còn ' + r.images + ' ảnh cần tải lên riêng.' : 'Đã giữ định dạng khi dán'; say(said);
   }); var said, sayT;
+  function say(t) { $('#paste-say').textContent = t; clearTimeout(sayT); sayT = setTimeout(function () { $('#paste-say').textContent = ''; }, 7000); }
   ta.addEventListener('dragover', function (e) { if (Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') > -1) { e.preventDefault(); document.body.classList.add('drop'); } }); ta.addEventListener('dragleave', function () { document.body.classList.remove('drop'); });
   ta.addEventListener('drop', function (e) { document.body.classList.remove('drop'); if (e.dataTransfer.files.length) { e.preventDefault(); take(imgs(e.dataTransfer)); } });
 

@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.github.com; frame-src 'self'; base-uri 'self'; form-action 'none'"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
 <title>Viết bài</title><link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/css/tokens.css"><link rel="stylesheet" href="/write/app.css">
-<script defer src="/write/paste.js"></script><script type="module" src="/write/online.mjs"></script>
+<script defer src="/write/paste.js"></script><script defer src="/write/code.js"></script><script type="module" src="/write/online.mjs"></script>
 </head>
 <body data-view="edit" class="opening locked">
 <section id="gate" aria-labelledby="gate-h">
@@ -62,9 +62,10 @@
         <label class="tick" id="sample-row" hidden><input type="checkbox" id="sample" checked> Bài mẫu (hiện nhãn “Sample”)</label>
       </div></details>
     </div>
-    <div class="bar" role="toolbar" aria-label="Chèn">
+    <div class="bar" id="text-bar" role="toolbar" aria-label="Chèn">
       <button type="button" data-in="h2" title="Mục lớn, hiện trong mục lục">Mục</button><button type="button" data-in="bold" title="⌘B"><b>Đậm</b></button><button type="button" data-in="code" title="⌘E"><code>code</code></button><button type="button" data-in="link" title="⌘K">Liên kết</button><button type="button" data-in="list">Danh sách</button><button type="button" data-in="image">Ảnh</button><button type="button" id="more-in" aria-haspopup="listbox" aria-expanded="false" title="Gõ / ở dòng trống cũng mở được danh sách này">Khối khác<svg class="chev" viewBox="0 0 12 8" width="12" aria-hidden="true"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
     </div>
+    <div class="bar" id="code-bar" role="toolbar" aria-label="Sửa code" hidden><b id="code-lang"></b><button type="button" data-code="tidy" title="⇧⌥F. Thụt lề lại cả khối">Căn lại code</button><button type="button" data-code="in" title="Tab">Thụt vào</button><button type="button" data-code="out" title="⇧Tab">Lùi ra</button><button type="button" data-code="note" title="⌘/">Ghi chú</button></div>
     <label class="vh" for="body">Nội dung bài viết</label>
     <textarea id="body" spellcheck="false" placeholder="Viết ở đây. Gõ / để chèn mục, code, sơ đồ, ảnh…"></textarea>
     <p id="paste-say" role="status"></p>

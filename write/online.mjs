@@ -120,7 +120,7 @@ async function unlock(key, stay) {
     if (stay !== undefined) { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); (stay ? localStorage : sessionStorage).setItem(KEY, key); }
   } catch (e) { token = ''; if (e.code === 401) box().removeItem(KEY); $('#gate-err').textContent = e.message; say(''); b.disabled = false; document.body.classList.remove('opening'); $('#key').focus(); return; }
   window.WRITING = { call, picUrl, keep, arrived, pause: 3000, poll: 30000, lock }; $('#gate').remove(); document.querySelectorAll('.top, main').forEach(n => { n.hidden = false; });
-  document.body.classList.remove('opening', 'locked'); for (const f of ['paste.js', 'app.js']) { const s = document.createElement('script'); s.async = false; s.src = f; document.body.append(s); }
+  document.body.classList.remove('opening', 'locked'); for (const f of ['paste.js', 'code.js', 'app.js']) { const s = document.createElement('script'); s.async = false; s.src = f; document.body.append(s); }
 }
 function lock() { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); location.reload(); }
 $('#gate form').addEventListener('submit', e => { e.preventDefault(); const k = $('#key').value.trim(); if (!k) { $('#gate-err').textContent = 'Hãy dán khoá vào ô này.'; $('#key').focus(); return; } unlock(k, $('#stay').checked); });
